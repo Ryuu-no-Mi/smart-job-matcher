@@ -8,6 +8,12 @@ import java.util.*;
 @Service
 public class MatchService {
 
+    private final List<String> knownSkills = List.of(
+            "java", "spring", "sql", "docker",
+            "react", "javascript", "css",
+            "html", "git", "aws"
+    );
+
     private final List<JobOffer> offers = List.of(
             new JobOffer("Backend Developer", List.of("java", "spring", "sql", "docker")),
             new JobOffer("Frontend Developer", List.of("react", "javascript", "css")),
@@ -48,5 +54,21 @@ public class MatchService {
 
         // devolver top 5
         return results.stream().limit(5).toList();
+    }
+
+
+    public List<String> extractSkills(String text) {
+
+        String lowerText = text.toLowerCase();
+
+        List<String> detected = new ArrayList<>();
+
+        for (String skill : knownSkills) {
+            if (lowerText.contains(skill)) {
+                detected.add(skill);
+            }
+        }
+
+        return detected;
     }
 }
