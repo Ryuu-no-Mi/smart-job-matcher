@@ -17,84 +17,7 @@ public class MatchService {
 
     private final Set<String> knownSkills = new HashSet<>();
 
-    private final List<JobOffer> offers = List.of(
 
-            // BACKEND
-            new JobOffer("Backend Developer", "junior", List.of(
-                    "java", "spring", "sql", "git", "rest"
-            )),
-            new JobOffer("Backend Developer", "mid", List.of(
-                    "java", "spring", "sql", "docker", "microservices", "ci/cd"
-            )),
-            new JobOffer("Backend Developer", "senior", List.of(
-                    "java", "spring", "sql", "docker", "kubernetes", "aws", "architecture"
-            )),
-
-            // FRONTEND
-            new JobOffer("Frontend Developer", "junior", List.of(
-                    "html", "css", "javascript", "git"
-            )),
-            new JobOffer("Frontend Developer", "mid", List.of(
-                    "react", "javascript", "typescript", "api"
-            )),
-            new JobOffer("Frontend Developer", "senior", List.of(
-                    "react", "typescript", "performance", "testing", "architecture"
-            )),
-
-            // FULLSTACK
-            new JobOffer("Fullstack Developer", "junior", List.of(
-                    "java", "spring", "html", "css"
-            )),
-            new JobOffer("Fullstack Developer", "mid", List.of(
-                    "java", "spring", "react", "sql", "api"
-            )),
-            new JobOffer("Fullstack Developer", "senior", List.of(
-                    "java", "spring", "react", "docker", "aws", "architecture"
-            )),
-
-            // DATA
-            new JobOffer("Data Analyst", "junior", List.of(
-                    "excel", "sql", "data analysis"
-            )),
-            new JobOffer("Data Analyst", "mid", List.of(
-                    "sql", "python", "power bi", "visualization"
-            )),
-            new JobOffer("Data Analyst", "senior", List.of(
-                    "python", "machine learning", "statistics", "big data"
-            )),
-
-            // DEVOPS
-            new JobOffer("DevOps Engineer", "junior", List.of(
-                    "linux", "git", "docker"
-            )),
-            new JobOffer("DevOps Engineer", "mid", List.of(
-                    "docker", "kubernetes", "ci/cd", "aws"
-            )),
-            new JobOffer("DevOps Engineer", "senior", List.of(
-                    "kubernetes", "aws", "terraform", "monitoring"
-            )),
-
-            // NO TECH EJEMPLOS
-            new JobOffer("Camarero", "junior", List.of(
-                    "atencion al cliente", "toma de pedidos", "limpieza"
-            )),
-            new JobOffer("Camarero", "mid", List.of(
-                    "caja", "gestion de sala", "resolucion de incidencias"
-            )),
-            new JobOffer("Camarero", "senior", List.of(
-                    "organizacion de turnos", "formacion de equipo"
-            )),
-
-            new JobOffer("Electricista", "junior", List.of(
-                    "instalaciones electricas", "cableado"
-            )),
-            new JobOffer("Electricista", "mid", List.of(
-                    "cuadros electricos", "diagnostico de averias"
-            )),
-            new JobOffer("Electricista", "senior", List.of(
-                    "automatismos", "plc", "normativa electrica"
-            ))
-    );
 
     @PostConstruct
     public void initSkills() {
@@ -107,7 +30,6 @@ public class MatchService {
     }
 
     public List<MatchResult> analyze(List<String> skills) {
-
         List<String> normalized = skills.stream()
                 .map(String::toLowerCase)
                 .toList();
@@ -115,8 +37,8 @@ public class MatchService {
         List<MatchResult> results = new ArrayList<>();
 
         for (JobOffer offer : offers) {
-            System.out.println("Analyzing offer: " + offer.getTitle() + " - " + offer.getLevel());
-            System.out.println(offer);
+            //System.out.println("Analyzing offer: " + offer.getTitle() + " - " + offer.getLevel());
+            //System.out.println(offer);
             int matchCount = 0;
             List<String> missing = new ArrayList<>();
 
@@ -129,12 +51,15 @@ public class MatchService {
             }
 
             int percentage = (int) ((matchCount * 100.0) / offer.getSkills().size());
+            String userLevel = calculateUserLevel(percentage);
 
             results.add(new MatchResult(
                     offer.getTitle(),
                     offer.getLevel(),
                     percentage,
-                    missing
+                    missing,
+                    userLevel,
+                    generateRecommendations(missing)
             ));
         }
 
@@ -163,6 +88,10 @@ public class MatchService {
                 detected.add(skill);
                 System.out.println("Detected skill: " + skill);
             }
+//            if (lowerText.matches(".*\\b" + skill + "\\b.*")) {
+//                detected.add(skill);
+//                System.out.println("Detected skill: " + skill);
+//            }
         }
 
         return detected;
@@ -193,12 +122,53 @@ public class MatchService {
 
     // Metodo principal para analizar un CV en formato PDF
     public List<MatchResult> analyzePDF(MultipartFile file) {
-
+        //System.out.println("Analyzing PDF file: " + file.getOriginalFilename());
         String text = extractTextFromPDF(file);
 
+        //System.out.println("Extracted text from PDF: " + text.substring(0, Math.min(500, text.length())) + "...");
         List<String> skills = extractSkills(text);
 
         return analyze(skills);
+    }
+
+    public List<String> generateRecommendations(List<String> skills) {
+        // Aquí podrías implementar lógica para generar recomendaciones personalizadas
+        // Por ejemplo, recomendar cursos online, certificaciones, o habilidades complementarias
+        // Para este ejemplo, simplemente devolveremos algunas recomendaciones genéricas
+
+        List<String> recommendations = new ArrayList<>();
+
+        if (skills.contains("java")) {
+            recommendations.add("Consider learning Spring Boot for backend development.");
+            recommendations.add("Explore microservices architecture and Docker.");
+        }
+
+        if (skills.contains("react")) {
+            recommendations.add("Look into learning TypeScript for better frontend development.");
+            recommendations.add("Consider learning Next.js for server-side rendering.");
+        }
+
+        if (skills.contains("sql")) {
+            recommendations.add("Explore NoSQL databases like MongoDB.");
+            recommendations.add("Consider learning about database optimization and indexing.");
+        }
+
+        if (skills.contains("docker")) {
+            recommendations.add("Learn Kubernetes for container orchestration.");
+            recommendations.add("Explore CI/CD pipelines with Jenkins or GitHub Actions.");
+        }
+
+        recommendations.add("Sigue practicando y construyendo proyectos para mejorar");
+        recommendations.add("Formate en las habilidades que te faltan para alcanzar el siguiente nivel");
+
+        return recommendations;
+    }
+
+    // Calcula nivel basado en porcentaje de skills
+    private String calculateUserLevel(int percentage) {
+        if (percentage <= 30) return "junior";
+        else if (percentage <= 66) return "mid";
+        else return "senior";
     }
 
 }
