@@ -82,5 +82,20 @@ public class JobOfferRepository {
                     List.of("estrategia digital", "branding", "funnels", "growth"))
     );
 
+    public List<JobOffer> findAll() {
+        return offers;
+    }
 
+    public List<JobOffer> findBySector(String sector) {
+        return offers.stream()
+                .filter(offer -> offer.getSector().equalsIgnoreCase(sector))
+                .toList();
+    }
+
+    public List<JobOffer> findBySectorAndRole(String sector, String role) {
+        return offers.stream()
+                .filter(offer -> offer.getSector().equalsIgnoreCase(sector)
+                        && offer.getRole().equalsIgnoreCase(role))
+                .toList();
+    }
 }
