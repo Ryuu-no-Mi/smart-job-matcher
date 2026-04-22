@@ -1,5 +1,6 @@
 package com.careeradvisor.smart_job_matcher.service;
 
+import com.careeradvisor.smart_job_matcher.dto.ProfileClassification;
 import com.careeradvisor.smart_job_matcher.entity.CandidateProfile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,8 @@ public class CandidateProfileService {
 
     private static final Map<String, List<String>> ROLE_SKILLS = buildRoleSkillsMap();
     private static final Map<String, String> ROLE_TO_SECTOR = buildRoleToSectorMap();
+
+    private final OllamaClassificationService ollamaClassificationService;
 
     private static Map<String, List<String>> buildRoleSkillsMap() {
         Map<String, List<String>> map = new LinkedHashMap<>();
@@ -50,8 +53,34 @@ public class CandidateProfileService {
                 "organizacion de turnos", "formacion de equipo"
         ));
         map.put("tecnico", List.of(
-                "instalaciones electricas", "cableado", "cuadros electricos",
-                "diagnostico de averias", "automatismos", "plc", "normativa electrica"
+                "instalaciones electricas",
+                "electricidad",
+                "cableado",
+                "cuadros electricos",
+                "diagnostico de averias",
+                "automatismos",
+                "plc",
+                "normativa electrica",
+                "fotovoltaica",
+                "placas solares",
+                "inversores",
+                "conexionado",
+                "redes electricas"
+        ));
+        map.put("electricista", List.of(
+                "instalaciones electricas",
+                "electricidad",
+                "cableado",
+                "cuadros electricos",
+                "diagnostico de averias",
+                "automatismos",
+                "plc",
+                "normativa electrica",
+                "fotovoltaica",
+                "placas solares",
+                "inversores",
+                "conexionado",
+                "redes electricas"
         ));
         map.put("asistencial", List.of(
                 "cuidados basicos", "inyecciones", "historial clinico",
@@ -81,27 +110,66 @@ public class CandidateProfileService {
         return Collections.unmodifiableMap(map);
     }
 
+    public CandidateProfileService(OllamaClassificationService ollamaClassificationService) {
+        this.ollamaClassificationService = ollamaClassificationService;
+    }
+
     public CandidateProfile buildProfile(List<String> skills, String cvText) {
-        String role = inferRole(skills);
-        String sector = inferSector(role);
-        int years = extractYearsExperience(cvText);
-        String level = calculateLevel(years, skills.size());
-        logger.debug("Built profile: role={}, sector={}, years={}, level={}, skills={}",
+        // First, try to get intelligent classification from Ollama
+        ProfileClassification aiClassification = null;
+        try {
+            aiClassification = ollamaClassificationService.analyzeProfile(cvText, skills);
+            logger.info("[PROFILE_BUILD] AI Classification: sector={}, role={}, level={}, confidence={}",
+                    aiClassification.getSector(), aiClassification.getMainRole(),
+                    aiClassification.getLevel(), aiClassification.getConfidence());
+        } catch (Exception e) {
+            logger.warn("[PROFILE_BUILD] AI classification failed: {}", e.getMessage());
+        }
+
+        // Use AI results if available and confident, otherwise fallback to keywords
+        String role;
+        String sector;
+        int years;
+        String level;
+
+        if (aiClassification != null && aiClassification.getConfidence() > 0.5) {
+            logger.debug("[PROFILE_BUILD] Using AI classification results");
+            role = aiClassification.getMainRole() != null ? aiClassification.getMainRole() : "unknown";
+            sector = aiClassification.getSector() != null ? aiClassification.getSector() : "Unknown";
+            years = aiClassification.getYearsExperienceAccurate();
+            level = aiClassification.getLevel() != null ? aiClassification.getLevel() : "junior";
+        } else {
+            logger.debug("[PROFILE_BUILD] Using keyword-based fallback");
+            role = inferRole(skills);
+            sector = inferSector(role);
+            years = extractYearsExperience(cvText);
+            level = calculateLevel(years, skills.size());
+        }
+
+        logger.info("[PROFILE_BUILD] Final profile: role={}, sector={}, years={}, level={}, skills_count={}",
                 role, sector, years, level, skills.size());
+
         return new CandidateProfile(skills, role, sector, years, level);
     }
 
     public String inferRole(List<String> skills) {
-        String bestRole = "backend";
+        //String bestRole = "backend";
+        String bestRole = "unknown";
         long bestScore = 0;
 
         for (Map.Entry<String, List<String>> entry : ROLE_SKILLS.entrySet()) {
             long score = skills.stream()
-                    .filter(s -> entry.getValue().contains(s))
+                    .filter(s -> entry.getValue().stream().anyMatch(skill -> skill.contains(s) || s.contains(skill)))
                     .count();
+            //.filter(s -> entry.getValue().contains(s))
+            logger.debug("Role scoring: {} -> {}", entry.getKey(), score);
             if (score > bestScore) {
                 bestScore = score;
                 bestRole = entry.getKey();
+            }
+
+            if (bestScore == 0) {
+                return "unknown";
             }
         }
 
@@ -109,7 +177,7 @@ public class CandidateProfileService {
     }
 
     public String inferSector(String role) {
-        return ROLE_TO_SECTOR.getOrDefault(role, "IT");
+        return ROLE_TO_SECTOR.getOrDefault(role, "Unknown");
     }
 
     public int extractYearsExperience(String cvText) {

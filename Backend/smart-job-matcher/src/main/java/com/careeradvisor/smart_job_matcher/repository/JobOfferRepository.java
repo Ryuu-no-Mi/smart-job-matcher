@@ -59,7 +59,9 @@ public class JobOfferRepository {
 
             // ================= ELECTRICIDAD =================
             new JobOffer("Electricista", "junior", "Industria", "tecnico",
-                    List.of("instalaciones electricas", "cableado")),
+                    List.of("instalaciones electricas", "cableado","Conexiones Eléctricas",
+                            "Instalación de Redes",
+                            "Conexión Fotovoltaica")),
             new JobOffer("Electricista", "mid", "Industria", "tecnico",
                     List.of("cuadros electricos", "diagnostico de averias")),
             new JobOffer("Electricista", "senior", "Industria", "tecnico",

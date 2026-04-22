@@ -1,19 +1,30 @@
 spring:
-  application:
-    name: smart-job-matcher
-  datasource:
-    url: jdbc:h2:mem:testdb
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
-  jpa:
-    show-sql: true
-    hibernate:
-      ddl-auto: update
-    properties:
-      hibernate:
-        format_sql: true
+    application:
+        name: smart-job-matcher
+    datasource:
+        url: jdbc:h2:mem:testdb
+        driver-class-name: org.h2.Driver
+        username: sa
+        password:
+    h2:
+        console:
+            enabled: true
+            path: /h2-console
+    jpa:
+        show-sql: true
+        hibernate:
+            ddl-auto: update
+        properties:
+            hibernate:
+                format_sql: true
+    mvc:
+        async:
+            request-timeout: 120000  # 120 segundos para completar requests
+
+ollama:
+    endpoint: http://localhost:11434
+    model: mistral:7b
+    timeout-seconds: 120
+    classification-enabled: true
+    max-cv-length: 4000
+    stream: false

@@ -7,7 +7,12 @@ import java.util.*;
 @Service
 public class RecommendationService {
 
+    private final OllamaRecommendationService ollamaRecommendationService;
     private static final Map<String, String> SKILL_RECOMMENDATIONS = buildRecommendationsMap();
+
+    public RecommendationService(OllamaRecommendationService ollamaRecommendationService) {
+        this.ollamaRecommendationService = ollamaRecommendationService;
+    }
 
     private static Map<String, String> buildRecommendationsMap() {
         Map<String, String> map = new HashMap<>();
@@ -110,6 +115,13 @@ public class RecommendationService {
         return recommendations;
     }
 
+    public List<String> generateRecommendations(List<String> missingSkills, String mainRole, String sector,
+                                                 String level, int yearsExperience) {
+        return ollamaRecommendationService.generateRecommendations(
+                missingSkills, mainRole, sector, level, yearsExperience
+        );
+    }
+
     public List<String> generateImprovementPlan(List<String> missingSkills) {
         if (missingSkills.isEmpty()) {
             return List.of("¡Tu perfil ya coincide perfectamente con los requisitos de esta oferta!");
@@ -150,6 +162,10 @@ public class RecommendationService {
         }
 
         return plan;
+    }
+
+    public List<String> generateImprovementPlan(List<String> missingSkills, String mainRole, String sector, String level) {
+        return ollamaRecommendationService.generateImprovementPlan(missingSkills, mainRole, sector, level);
     }
 
     private String capitalize(String s) {

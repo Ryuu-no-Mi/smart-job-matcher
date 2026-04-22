@@ -8,6 +8,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -39,6 +41,34 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(new ErrorResponseDTO(HttpStatus.BAD_REQUEST.value(), message));
+    }
+
+    /**
+     * Maneja timeouts en requests async (Ollama tardó demasiado)
+     */
+    @ExceptionHandler(AsyncRequestTimeoutException.class)
+    public ResponseEntity<ErrorResponseDTO> handleAsyncTimeout(AsyncRequestTimeoutException ex) {
+        logger.error("[ASYNC_TIMEOUT] Request timeout: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.REQUEST_TIMEOUT)
+                .body(new ErrorResponseDTO(
+                        HttpStatus.REQUEST_TIMEOUT.value(),
+                        "La solicitud tardó demasiado en completarse. Intenta de nuevo."
+                ));
+    }
+
+    /**
+     * Maneja errores de conexión a servicios externos (Ollama no disponible)
+     */
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ErrorResponseDTO> handleResourceAccessException(ResourceAccessException ex) {
+        logger.error("[RESOURCE_ACCESS_ERROR] Error de conexión: {}", ex.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponseDTO(
+                        HttpStatus.SERVICE_UNAVAILABLE.value(),
+                        "El servicio de IA no está disponible. Verifica que Ollama esté corriendo."
+                ));
     }
 
     @ExceptionHandler(Exception.class)
